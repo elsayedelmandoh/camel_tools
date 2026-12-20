@@ -29,12 +29,12 @@ correctly.
 
 from __future__ import absolute_import, print_function
 
+import importlib
 import os
+import pkgutil
 
 import camel_tools as camelt
-from camel_tools.cli import camel_calima_star
-from camel_tools.cli import camel_transliterate
-from camel_tools.cli import camel_arclean
+import camel_tools.cli
 
 
 VERSION_PATH = os.path.join(os.path.dirname(camelt.__file__), 'VERSION')
@@ -42,13 +42,22 @@ with open(VERSION_PATH, 'r', encoding='utf-8') as version_fp:
     VERSION = version_fp.read().strip()
 
 
+def _cli_modules():
+    """Yield every CLI module that reports a version."""
+
+    for module_info in pkgutil.iter_modules(camel_tools.cli.__path__):
+        module = importlib.import_module(
+            'camel_tools.cli.{}'.format(module_info.name))
+        if hasattr(module, '__version__'):
+            yield module
+
+
 def test_camel_tools_version():
     """Test that all module and CLI script versions are the same as the version
     file.
     """
 
-    assert(VERSION ==
-           camelt.__version__ ==
-           camel_calima_star.__version__ ==
-           camel_transliterate.__version__ ==
-           camel_arclean.__version__)
+    assert(VERSION == camelt.__version__)
+
+    for module in _cli_modules():
+        assert VERSION == module.__version__, module.__name__
